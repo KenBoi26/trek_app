@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Register as Staff - TrekApp{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <h2 class="fw-bold">Staff Registration</h2>
+                    <p class="text-muted small">Apply to join our trek planning crew. Accounts require administrator approval before logging in.</p>
+                </div>
+                
+                <form action="{{ url_for('register_staff') }}" method="POST">
+                    <!-- Name Field -->
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="name" name="name" required placeholder="John Doe">
+                    </div>
+
+                    <!-- Email Field -->
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" required placeholder="john@example.com">
+                    </div>
+
+                    <!-- Password Field -->
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required placeholder="••••••••">
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-primary w-100">Submit Application</button>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <p class="text-muted small mb-0">Already have an account? <a href="{{ url_for('login') }}">Log In</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

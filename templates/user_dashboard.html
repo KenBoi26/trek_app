@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}User Dashboard - TrekApp{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-body p-5">
+                <h1 class="display-5 fw-bold mb-3">User Dashboard</h1>
+                <p class="col-md-8 fs-5 text-muted">Welcome, <strong>{{ session.get('user_name', 'Explorer') }}</strong>. Track your booked treks and check details here.</p>
+                <hr class="my-4">
+                
+                <div class="row g-4 mt-2">
+                    <!-- My Booked Treks -->
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h4 class="card-title fw-bold">My Booked Treks</h4>
+                                <p class="card-text text-muted">You haven't booked any treks yet. Go to home page or treks list to find your next adventure!</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Available Adventures -->
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h4 class="card-title fw-bold">Discover Treks</h4>
+                                <p class="card-text text-muted">Ready for a new trail? Check out our list of active, professionally guided expeditions.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

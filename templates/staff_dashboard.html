@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}Staff Dashboard - TrekApp{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-body p-5">
+                <h1 class="display-5 fw-bold mb-3">Staff Dashboard</h1>
+                <p class="col-md-8 fs-5 text-muted">Welcome, <strong>{{ session.get('user_name', 'Staff') }}</strong>. Manage your assigned treks and explorer bookings.</p>
+                <hr class="my-4">
+                
+                <div class="row g-4 mt-2">
+                    <!-- Assigned Treks -->
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h4 class="card-title fw-bold">Assigned Treks</h4>
+                                <p class="card-text text-muted">No treks assigned to you currently.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Upcoming Bookings -->
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h4 class="card-title fw-bold">Recent Bookings</h4>
+                                <p class="card-text text-muted">No new bookings to display.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
