@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Assign Staff - TrekApp{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h3 class="card-title my-1 fw-bold">Assign Staff to Trek</h3>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <p class="mb-1 text-muted">Trek Details:</p>
+                    <h5 class="fw-bold">{{ trek.name }}</h5>
+                    <p class="text-muted mb-0">Location: {{ trek.location }} | Difficulty: {{ trek.difficulty }}</p>
+                </div>
+
+                <form action="{{ url_for('assign_trek', trek_id=trek.id) }}" method="POST">
+                    <div class="mb-3">
+                        <label for="staff_id" class="form-label fw-bold">Select Approved Staff Member</label>
+                        <select class="form-select" id="staff_id" name="staff_id">
+                            <option value="">-- Unassigned / None --</option>
+                            {% for staff in staff_list %}
+                                <option value="{{ staff.id }}" {% if trek.assigned_staff_id == staff.id %}selected{% endif %}>
+                                    {{ staff.name }} ({{ staff.email }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Only staff members with "Approved" status are shown in this list.</div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Save Assignment</button>
+                        <a href="{{ url_for('admin_treks') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

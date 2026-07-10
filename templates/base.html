@@ -29,10 +29,27 @@
                     <li class="nav-item">
                         <a class="nav-link {% if 'dashboard' in request.endpoint %}active{% endif %}" href="{{ url_for(session.role + '_dashboard') }}">Dashboard</a>
                     </li>
+                    {% if session.role == 'admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'treks' in request.endpoint %}active{% endif %}" href="{{ url_for('admin_treks') }}">Manage Treks</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'staff' in request.endpoint %}active{% endif %}" href="{{ url_for('admin_staff') }}">Manage Staff</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'users' in request.endpoint %}active{% endif %}" href="{{ url_for('admin_users') }}">Manage Users</a>
+                    </li>
+                    {% endif %}
                     {% endif %}
                 </ul>
                 <div class="navbar-nav align-items-center">
                     {% if session.role %}
+                        {% if session.role == 'admin' %}
+                        <form action="{{ url_for('admin_search') }}" method="GET" class="d-flex me-3">
+                            <input class="form-control form-control-sm me-2" type="search" name="q" placeholder="Search..." aria-label="Search" value="{{ request.args.get('q', '') }}" required>
+                            <button class="btn btn-outline-primary btn-sm" type="submit">Search</button>
+                        </form>
+                        {% endif %}
                         <span class="navbar-text me-3">Logged in as: {{ session.get('user_name', session.role) }}</span>
                         <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
                     {% else %}

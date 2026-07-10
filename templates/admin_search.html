@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}Search Results - TrekApp{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="fw-bold mb-1">Search Results</h2>
+        <p class="text-muted">Showing matches for query: <strong>"{{ query }}"</strong></p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Treks Results -->
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0 fw-bold">Treks Matching</h5>
+            </div>
+            <div class="card-body">
+                {% if treks %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Difficulty</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trek in treks %}
+                            <tr>
+                                <td>{{ trek.name }}</td>
+                                <td>
+                                    {% if trek.difficulty == 'Easy' %}
+                                        <span class="badge bg-success">Easy</span>
+                                    {% elif trek.difficulty == 'Moderate' %}
+                                        <span class="badge bg-warning text-dark">Moderate</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Hard</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('edit_trek', id=trek.id) }}" class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size: 0.8rem;">Edit</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted my-3 text-center">No matching treks found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Staff Results -->
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0 fw-bold">Staff Matching</h5>
+            </div>
+            <div class="card-body">
+                {% if staff %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in staff %}
+                            <tr>
+                                <td>{{ s.name }}</td>
+                                <td>
+                                    {% if s.status == 'approved' %}
+                                        <span class="badge bg-success">Approved</span>
+                                    {% elif s.status == 'blacklisted' %}
+                                        <span class="badge bg-danger">Blacklisted</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted my-3 text-center">No matching staff found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Results -->
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0 fw-bold">Users Matching</h5>
+            </div>
+            <div class="card-body">
+                {% if users %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in users %}
+                            <tr>
+                                <td>{{ u.name }}</td>
+                                <td>
+                                    {% if u.status == 'blacklisted' %}
+                                        <span class="badge bg-danger">Blacklisted</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Active</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted my-3 text-center">No matching users found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

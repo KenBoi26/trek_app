@@ -17,7 +17,7 @@
                         <div class="card text-center">
                             <div class="card-body">
                                 <h6 class="card-subtitle mb-2 text-muted">Pending Staff</h6>
-                                <h3 class="card-title fw-bold">0</h3>
+                                <h3 class="card-title fw-bold">{{ total_pending_staff }}</h3>
                             </div>
                         </div>
                     </div>
@@ -25,8 +25,8 @@
                     <div class="col-sm-6 col-lg-3">
                         <div class="card text-center">
                             <div class="card-body">
-                                <h6 class="card-subtitle mb-2 text-muted">Active Users</h6>
-                                <h3 class="card-title fw-bold">0</h3>
+                                <h6 class="card-subtitle mb-2 text-muted">Total Users & Staff</h6>
+                                <h3 class="card-title fw-bold">{{ total_users_staff }}</h3>
                             </div>
                         </div>
                     </div>
@@ -35,7 +35,7 @@
                         <div class="card text-center">
                             <div class="card-body">
                                 <h6 class="card-subtitle mb-2 text-muted">Total Treks</h6>
-                                <h3 class="card-title fw-bold">0</h3>
+                                <h3 class="card-title fw-bold">{{ total_treks }}</h3>
                             </div>
                         </div>
                     </div>
@@ -44,9 +44,19 @@
                         <div class="card text-center">
                             <div class="card-body">
                                 <h6 class="card-subtitle mb-2 text-muted">Total Bookings</h6>
-                                <h3 class="card-title fw-bold">0</h3>
+                                <h3 class="card-title fw-bold">{{ total_bookings }}</h3>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <h4 class="fw-bold mb-3">Administrative Controls</h4>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ url_for('admin_treks') }}" class="btn btn-primary">Manage Treks</a>
+                        <a href="{{ url_for('add_trek') }}" class="btn btn-outline-primary">Add New Trek</a>
+                        <a href="{{ url_for('admin_staff') }}" class="btn btn-info text-white">Manage Staff</a>
+                        <a href="{{ url_for('admin_users') }}" class="btn btn-secondary">Manage Users</a>
                     </div>
                 </div>
             </div>
@@ -54,3 +64,4 @@
     </div>
 </div>
 {% endblock %}
+
