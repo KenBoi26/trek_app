@@ -1,12 +1,51 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from database import init_db, get_db_connection, hash_password
 import sqlite3
+from functools import wraps
 
 # Initialize Flask application
 app = Flask(__name__)
 
 # Secret key for sessions and flashing messages
 app.secret_key = 'trekapp_secret_key_for_development'
+
+def staff_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if session.get('role') != 'staff':
+            flash("Access denied. Please log in as Staff.", "danger")
+            return redirect(url_for('login'))
+        
+        # Check if the staff is approved in the database
+        conn = get_db_connection()
+        staff = conn.execute("SELECT status FROM staff WHERE id = ?", (session.get('user_id'),)).fetchone()
+        conn.close()
+        
+        if not staff or staff['status'] != 'approved':
+            flash("Access denied. Staff account not approved.", "danger")
+            return redirect(url_for('login'))
+            
+        return f(*args, **kwargs)
+    return decorated_function
+
+def user_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if session.get('role') != 'user':
+            flash("Access denied. Please log in as Explorer.", "danger")
+            return redirect(url_for('login'))
+        
+        # Check if the user is active in the database
+        conn = get_db_connection()
+        user = conn.execute("SELECT status FROM users WHERE id = ?", (session.get('user_id'),)).fetchone()
+        conn.close()
+        
+        if not user or user['status'] != 'active':
+            flash("Access denied. User account is not active.", "danger")
+            return redirect(url_for('login'))
+            
+        return f(*args, **kwargs)
+    return decorated_function
 
 # Initialize the SQLite database tables when the app runs
 init_db()
@@ -378,26 +417,302 @@ def admin_search():
 
 
 @app.route('/staff/dashboard')
+@staff_required
 def staff_dashboard():
     """
     Staff Dashboard.
-    Requires role 'staff' in session.
+    Requires role 'staff' and approval status checked via decorator.
+    Lists treks assigned to the logged-in staff member, with bookings count.
     """
-    if session.get('role') != 'staff':
-        flash("Access denied. Please log in as Staff.", "danger")
-        return redirect(url_for('login'))
-    return render_template('staff_dashboard.html')
+    conn = get_db_connection()
+    treks = conn.execute(
+        """
+        SELECT treks.*, COUNT(bookings.id) AS booking_count
+        FROM treks
+        LEFT JOIN bookings ON treks.id = bookings.trek_id
+        WHERE treks.assigned_staff_id = ?
+        GROUP BY treks.id
+        """,
+        (session.get('user_id'),)
+    ).fetchall()
+    conn.close()
+    return render_template('staff_dashboard.html', treks=treks)
+
+@app.route('/staff/treks/update/<int:id>', methods=['GET', 'POST'])
+@staff_required
+def staff_update_trek(id):
+    conn = get_db_connection()
+    trek = conn.execute("SELECT * FROM treks WHERE id = ?", (id,)).fetchone()
+    
+    if not trek:
+        conn.close()
+        flash("Trek not found.", "danger")
+        return redirect(url_for('staff_dashboard'))
+        
+    if trek['assigned_staff_id'] != session.get('user_id'):
+        conn.close()
+        flash("Access denied. You are not assigned to this trek.", "danger")
+        return redirect(url_for('staff_dashboard'))
+        
+    if request.method == 'POST':
+        try:
+            available_slots = int(request.form.get('available_slots', 0))
+        except ValueError:
+            flash("Invalid number for slots.", "danger")
+            conn.close()
+            return render_template('staff_trek_update.html', trek=trek)
+            
+        status = request.form.get('status')
+        if status not in ['Open', 'Closed']:
+            flash("Invalid status selected.", "danger")
+            conn.close()
+            return render_template('staff_trek_update.html', trek=trek)
+            
+        conn.execute(
+            "UPDATE treks SET available_slots = ?, status = ? WHERE id = ?",
+            (available_slots, status, id)
+        )
+        conn.commit()
+        conn.close()
+        flash("Trek updated successfully.", "success")
+        return redirect(url_for('staff_dashboard'))
+        
+    conn.close()
+    return render_template('staff_trek_update.html', trek=trek)
+
+@app.route('/staff/treks/mark/<int:id>', methods=['POST'])
+@staff_required
+def staff_mark_trek(id):
+    state = request.args.get('state')
+    if state not in ['started', 'completed']:
+        flash("Invalid state option.", "danger")
+        return redirect(url_for('staff_dashboard'))
+        
+    conn = get_db_connection()
+    trek = conn.execute("SELECT * FROM treks WHERE id = ?", (id,)).fetchone()
+    
+    if not trek:
+        conn.close()
+        flash("Trek not found.", "danger")
+        return redirect(url_for('staff_dashboard'))
+        
+    if trek['assigned_staff_id'] != session.get('user_id'):
+        conn.close()
+        flash("Access denied. You are not assigned to this trek.", "danger")
+        return redirect(url_for('staff_dashboard'))
+        
+    new_status = 'Started' if state == 'started' else 'Completed'
+    
+    conn.execute("UPDATE treks SET status = ? WHERE id = ?", (new_status, id))
+    conn.commit()
+    conn.close()
+    
+    flash(f"Trek marked as {new_status.lower()}.", "success")
+    return redirect(url_for('staff_dashboard'))
+
+@app.route('/staff/treks/<int:id>/participants')
+@staff_required
+def staff_trek_participants(id):
+    conn = get_db_connection()
+    trek = conn.execute("SELECT * FROM treks WHERE id = ?", (id,)).fetchone()
+    
+    if not trek:
+        conn.close()
+        flash("Trek not found.", "danger")
+        return redirect(url_for('staff_dashboard'))
+        
+    if trek['assigned_staff_id'] != session.get('user_id'):
+        conn.close()
+        flash("Access denied. You are not assigned to this trek.", "danger")
+        return redirect(url_for('staff_dashboard'))
+        
+    participants = conn.execute(
+        """
+        SELECT users.id, users.name, users.email, bookings.booking_date, bookings.status AS booking_status
+        FROM bookings
+        JOIN users ON bookings.user_id = users.id
+        WHERE bookings.trek_id = ?
+        """,
+        (id,)
+    ).fetchall()
+    conn.close()
+    return render_template('staff_trek_participants.html', trek=trek, participants=participants)
 
 @app.route('/user/dashboard')
+@user_required
 def user_dashboard():
+    difficulty = request.args.get('difficulty', '').strip()
+    location = request.args.get('location', '').strip()
+    
+    query = "SELECT * FROM treks WHERE status = 'Open'"
+    params = []
+    
+    if difficulty:
+        query += " AND difficulty = ?"
+        params.append(difficulty)
+    if location:
+        query += " AND location LIKE ?"
+        params.append(f"%{location}%")
+        
+    conn = get_db_connection()
+    treks = conn.execute(query, params).fetchall()
+    
+    # Get active bookings to prevent duplicates and display status
+    booked_rows = conn.execute(
+        "SELECT trek_id FROM bookings WHERE user_id = ? AND status = 'booked'",
+        (session.get('user_id'),)
+    ).fetchall()
+    booked_trek_ids = [r['trek_id'] for r in booked_rows]
+    
+    conn.close()
+    return render_template(
+        'user_dashboard.html', 
+        treks=treks, 
+        booked_trek_ids=booked_trek_ids,
+        difficulty=difficulty,
+        location=location
+    )
+
+@app.route('/user/book/<int:trek_id>', methods=['POST'])
+@user_required
+def user_book_trek(trek_id):
     """
-    User/Explorer Dashboard.
-    Requires role 'user' in session.
+    Book a trek for the logged-in user.
+    
+    ========================================================================
+    OVERBOOKING-PREVENTION LOGIC (VIVA NOTE)
+    ========================================================================
+    To prevent overbooking when multiple concurrent users request the last slot:
+    1. We execute the checks and database updates inside a SQLite TRANSACTION.
+    2. We fetch the trek details (`status` and `available_slots`) using a query
+       within the transaction.
+    3. We check if `available_slots > 0`. If `available_slots <= 0`, we reject
+       the booking. This ensures that even if a prior transaction decremented the
+       slot count to 0, the current transaction reads the updated value (0)
+       and fails correctly, preventing overbooking.
+    4. We query the bookings table to verify that the user does not have an active
+       booking on this trek.
+    5. We execute the insertion into the `bookings` table and decrement `available_slots`
+       by 1 on the `treks` table in the SAME transaction.
+    6. SQLite locks the database during writes, which ensures that concurrent bookings
+       are serialized. Thus, one transaction must commit before the next transaction can write,
+       completely avoiding race conditions.
     """
-    if session.get('role') != 'user':
-        flash("Access denied. Please log in as User.", "danger")
-        return redirect(url_for('login'))
-    return render_template('user_dashboard.html')
+    import datetime
+    conn = get_db_connection()
+    # Use a transaction to ensure all operations are atomic and serializable
+    conn.execute("BEGIN TRANSACTION;")
+    try:
+        # 1. Fetch current status and slots for the trek
+        trek = conn.execute(
+            "SELECT status, available_slots FROM treks WHERE id = ?",
+            (trek_id,)
+        ).fetchone()
+        
+        if not trek:
+            conn.rollback()
+            flash("Trek not found.", "danger")
+            return redirect(url_for('user_dashboard'))
+            
+        # 2. Check if trek status is 'Open'
+        if not trek['status'] or trek['status'].lower() != 'open':
+            conn.rollback()
+            flash("This trek is not open for bookings.", "danger")
+            return redirect(url_for('user_dashboard'))
+            
+        # 3. Check if available slots are positive
+        if trek['available_slots'] <= 0:
+            conn.rollback()
+            flash("Trek full", "danger")
+            return redirect(url_for('user_dashboard'))
+            
+        # 4. Check if user already booked this trek
+        existing = conn.execute(
+            "SELECT id FROM bookings WHERE user_id = ? AND trek_id = ? AND status = 'booked'",
+            (session.get('user_id'), trek_id)
+        ).fetchone()
+        
+        if existing:
+            conn.rollback()
+            flash("You have already booked this trek.", "warning")
+            return redirect(url_for('user_dashboard'))
+            
+        # 5. Insert booking
+        booking_date = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute(
+            "INSERT INTO bookings (user_id, trek_id, booking_date, status) VALUES (?, ?, ?, 'booked')",
+            (session.get('user_id'), trek_id, booking_date)
+        )
+        
+        # 6. Decrement available slots
+        conn.execute(
+            "UPDATE treks SET available_slots = available_slots - 1 WHERE id = ?",
+            (trek_id,)
+        )
+        
+        # Double check that we did not violate available_slots >= 0
+        updated_slots = conn.execute("SELECT available_slots FROM treks WHERE id = ?", (trek_id,)).fetchone()
+        if updated_slots['available_slots'] < 0:
+            conn.rollback()
+            flash("Trek full", "danger")
+            return redirect(url_for('user_dashboard'))
+            
+        conn.commit()
+        flash("Trek booked successfully!", "success")
+    except Exception as e:
+        conn.rollback()
+        flash(f"An error occurred while booking: {str(e)}", "danger")
+    finally:
+        conn.close()
+        
+    return redirect(url_for('user_dashboard'))
+
+
+@app.route('/user/bookings')
+@user_required
+def user_bookings():
+    conn = get_db_connection()
+    bookings = conn.execute(
+        """
+        SELECT bookings.id AS booking_id, bookings.booking_date, bookings.status AS booking_status,
+               treks.name, treks.location, treks.difficulty, treks.duration, treks.start_date, treks.end_date
+        FROM bookings
+        JOIN treks ON bookings.trek_id = treks.id
+        WHERE bookings.user_id = ?
+        ORDER BY bookings.booking_date DESC
+        """,
+        (session.get('user_id'),)
+    ).fetchall()
+    return render_template('user_bookings.html', bookings=bookings)
+
+
+@app.route('/user/profile', methods=['GET', 'POST'])
+@user_required
+def user_profile():
+    conn = get_db_connection()
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        email = request.form.get('email', '').strip()
+        
+        if not name or not email:
+            flash("Name and Email are required.", "danger")
+        else:
+            try:
+                conn.execute(
+                    "UPDATE users SET name = ?, email = ? WHERE id = ?",
+                    (name, email, session.get('user_id'))
+                )
+                conn.commit()
+                # Update session user_name to show updated name in navbar
+                session['user_name'] = name
+                flash("Profile updated successfully.", "success")
+            except sqlite3.IntegrityError:
+                flash("Email address is already taken by another account.", "danger")
+                
+    user = conn.execute("SELECT name, email FROM users WHERE id = ?", (session.get('user_id'),)).fetchone()
+    conn.close()
+    return render_template('user_profile.html', user=user)
+
 
 if __name__ == '__main__':
     # Run the server in debug mode for development purposes

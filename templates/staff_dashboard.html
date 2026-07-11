@@ -12,21 +12,93 @@
                 <hr class="my-4">
                 
                 <div class="row g-4 mt-2">
-                    <!-- Assigned Treks -->
-                    <div class="col-md-6">
+                    <div class="col-12">
                         <div class="card">
-                            <div class="card-body">
-                                <h4 class="card-title fw-bold">Assigned Treks</h4>
-                                <p class="card-text text-muted">No treks assigned to you currently.</p>
+                            <div class="card-header bg-light">
+                                <h4 class="mb-0 fw-bold">My Assigned Treks</h4>
                             </div>
-                        </div>
-                    </div>
-                    <!-- Upcoming Bookings -->
-                    <div class="col-md-6">
-                        <div class="card">
                             <div class="card-body">
-                                <h4 class="card-title fw-bold">Recent Bookings</h4>
-                                <p class="card-text text-muted">No new bookings to display.</p>
+                                {% if treks %}
+                                    <div class="table-responsive">
+                                        <table class="table table-striped table-hover align-middle">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">ID</th>
+                                                    <th scope="col">Name</th>
+                                                    <th scope="col">Location</th>
+                                                    <th scope="col">Difficulty</th>
+                                                    <th scope="col">Duration</th>
+                                                    <th scope="col">Slots</th>
+                                                    <th scope="col">Bookings</th>
+                                                    <th scope="col">Status</th>
+                                                    <th scope="col">Start Date</th>
+                                                    <th scope="col">End Date</th>
+                                                    <th scope="col">Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for trek in treks %}
+                                                    <tr>
+                                                        <td>{{ trek['id'] }}</td>
+                                                        <td><strong>{{ trek['name'] }}</strong></td>
+                                                        <td>{{ trek['location'] }}</td>
+                                                        <td>
+                                                            {% if trek['difficulty'] == 'Easy' %}
+                                                                <span class="badge bg-success">Easy</span>
+                                                            {% elif trek['difficulty'] == 'Moderate' %}
+                                                                <span class="badge bg-warning text-dark">Moderate</span>
+                                                            {% elif trek['difficulty'] == 'Hard' %}
+                                                                <span class="badge bg-danger">Hard</span>
+                                                            {% else %}
+                                                                <span class="badge bg-secondary">{{ trek['difficulty'] }}</span>
+                                                            {% endif %}
+                                                        </td>
+                                                        <td>{{ trek['duration'] }} days</td>
+                                                        <td>{{ trek['available_slots'] }}</td>
+                                                        <td>{{ trek['booking_count'] }}</td>
+                                                        <td>
+                                                            {% if trek['status'] == 'pending' %}
+                                                                <span class="badge bg-info text-dark">Pending</span>
+                                                            {% elif trek['status'] in ['Approved', 'approved'] %}
+                                                                <span class="badge bg-success">Approved</span>
+                                                            {% elif trek['status'] in ['Open', 'open', 'Open/Closed'] %}
+                                                                <span class="badge bg-primary">Open</span>
+                                                            {% elif trek['status'] in ['Closed', 'closed'] %}
+                                                                <span class="badge bg-secondary">Closed</span>
+                                                            {% elif trek['status'] in ['Started', 'started', 'Started'] %}
+                                                                <span class="badge bg-warning text-dark">Started</span>
+                                                            {% elif trek['status'] in ['Completed', 'completed', 'Completed'] %}
+                                                                <span class="badge bg-dark">Completed</span>
+                                                            {% else %}
+                                                                <span class="badge bg-secondary">{{ trek['status'] }}</span>
+                                                            {% endif %}
+                                                        </td>
+                                                        <td>{{ trek['start_date'] }}</td>
+                                                        <td>{{ trek['end_date'] }}</td>
+                                                        <td>
+                                                            <a href="{{ url_for('staff_update_trek', id=trek['id']) }}" class="btn btn-sm btn-outline-primary mb-1">Update</a>
+                                                            <a href="{{ url_for('staff_trek_participants', id=trek['id']) }}" class="btn btn-sm btn-outline-info mb-1">Participants</a>
+                                                            
+                                                            {% if trek['status'] not in ['Started', 'Completed'] %}
+                                                                <form action="{{ url_for('staff_mark_trek', id=trek['id'], state='started') }}" method="POST" class="d-inline">
+                                                                    <button type="submit" class="btn btn-sm btn-warning mb-1">Start</button>
+                                                                </form>
+                                                            {% endif %}
+                                                            
+                                                            {% if trek['status'] != 'Completed' %}
+                                                                <form action="{{ url_for('staff_mark_trek', id=trek['id'], state='completed') }}" method="POST" class="d-inline">
+                                                                    <button type="submit" class="btn btn-sm btn-success mb-1">Complete</button>
+                                                                </form>
+                                                            {% endif %}
+                                                        </td>
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <p class="card-text text-muted">No treks assigned to you currently.</p>
+                                {% endif %}
                             </div>
                         </div>
                     </div>

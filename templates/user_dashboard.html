@@ -1,34 +1,104 @@
 {% extends 'base.html' %}
 
-{% block title %}User Dashboard - TrekApp{% endblock %}
+{% block title %}Explorer Dashboard - TrekApp{% endblock %}
 
 {% block content %}
 <div class="row mb-4">
     <div class="col-12">
         <div class="card mb-4">
             <div class="card-body p-5">
-                <h1 class="display-5 fw-bold mb-3">User Dashboard</h1>
-                <p class="col-md-8 fs-5 text-muted">Welcome, <strong>{{ session.get('user_name', 'Explorer') }}</strong>. Track your booked treks and check details here.</p>
+                <h1 class="display-5 fw-bold mb-3">Explorer Dashboard</h1>
+                <p class="col-md-8 fs-5 text-muted">Welcome, <strong>{{ session.get('user_name', 'Explorer') }}</strong>. Find your next adventure and manage your bookings here.</p>
                 <hr class="my-4">
                 
-                <div class="row g-4 mt-2">
-                    <!-- My Booked Treks -->
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-body">
-                                <h4 class="card-title fw-bold">My Booked Treks</h4>
-                                <p class="card-text text-muted">You haven't booked any treks yet. Go to home page or treks list to find your next adventure!</p>
+                <!-- Filter Section -->
+                <div class="card mb-4 bg-light">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">Filter Trek Expeditions</h5>
+                        <form method="GET" action="{{ url_for('user_dashboard') }}" class="row g-3">
+                            <div class="col-md-5">
+                                <label for="location" class="form-label">Location</label>
+                                <input type="text" class="form-control" id="location" name="location" placeholder="Search by location..." value="{{ location }}">
                             </div>
-                        </div>
+                            <div class="col-md-4">
+                                <label for="difficulty" class="form-label">Difficulty</label>
+                                <select class="form-select" id="difficulty" name="difficulty">
+                                    <option value="" {% if not difficulty %}selected{% endif %}>All Difficulties</option>
+                                    <option value="Easy" {% if difficulty == 'Easy' %}selected{% endif %}>Easy</option>
+                                    <option value="Moderate" {% if difficulty == 'Moderate' %}selected{% endif %}>Moderate</option>
+                                    <option value="Hard" {% if difficulty == 'Hard' %}selected{% endif %}>Hard</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary me-2 w-50">Filter</button>
+                                <a href="{{ url_for('user_dashboard') }}" class="btn btn-outline-secondary w-50">Reset</a>
+                            </div>
+                        </form>
                     </div>
-                    <!-- Available Adventures -->
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-body">
-                                <h4 class="card-title fw-bold">Discover Treks</h4>
-                                <p class="card-text text-muted">Ready for a new trail? Check out our list of active, professionally guided expeditions.</p>
+                </div>
+
+                <!-- Available Treks -->
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h4 class="mb-0 fw-bold">Available Adventures</h4>
+                    </div>
+                    <div class="card-body">
+                        {% if treks %}
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">ID</th>
+                                            <th scope="col">Name</th>
+                                            <th scope="col">Location</th>
+                                            <th scope="col">Difficulty</th>
+                                            <th scope="col">Duration</th>
+                                            <th scope="col">Slots Left</th>
+                                            <th scope="col">Start Date</th>
+                                            <th scope="col">End Date</th>
+                                            <th scope="col">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for trek in treks %}
+                                            <tr>
+                                                <td>{{ trek['id'] }}</td>
+                                                <td><strong>{{ trek['name'] }}</strong></td>
+                                                <td>{{ trek['location'] }}</td>
+                                                <td>
+                                                    {% if trek['difficulty'] == 'Easy' %}
+                                                        <span class="badge bg-success">Easy</span>
+                                                    {% elif trek['difficulty'] == 'Moderate' %}
+                                                        <span class="badge bg-warning text-dark">Moderate</span>
+                                                    {% elif trek['difficulty'] == 'Hard' %}
+                                                        <span class="badge bg-danger">Hard</span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">{{ trek['difficulty'] }}</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ trek['duration'] }} days</td>
+                                                <td>{{ trek['available_slots'] }}</td>
+                                                <td>{{ trek['start_date'] }}</td>
+                                                <td>{{ trek['end_date'] }}</td>
+                                                <td>
+                                                    {% if trek['id'] in booked_trek_ids %}
+                                                        <span class="badge bg-success py-2 px-3">Booked</span>
+                                                    {% elif trek['available_slots'] <= 0 %}
+                                                        <span class="badge bg-danger py-2 px-3">Full</span>
+                                                    {% else %}
+                                                        <form action="{{ url_for('user_book_trek', trek_id=trek['id']) }}" method="POST" class="d-inline">
+                                                            <button type="submit" class="btn btn-sm btn-primary">Book Now</button>
+                                                        </form>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
                             </div>
-                        </div>
+                        {% else %}
+                            <p class="card-text text-muted">No adventures matching the filters are currently open.</p>
+                        {% endif %}
                     </div>
                 </div>
             </div>

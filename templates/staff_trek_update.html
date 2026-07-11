@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Update Trek - Staff{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h4 class="mb-0 fw-bold">Update Trek: {{ trek['name'] }}</h4>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('staff_update_trek', id=trek['id']) }}" method="POST">
+                    <div class="mb-3">
+                        <label for="available_slots" class="form-label">Available Slots</label>
+                        <input type="number" class="form-control" id="available_slots" name="available_slots" value="{{ trek['available_slots'] }}" required min="0">
+                    </div>
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="Open" {% if trek['status'] == 'Open' %}selected{% endif %}>Open</option>
+                            <option value="Closed" {% if trek['status'] == 'Closed' %}selected{% endif %}>Closed</option>
+                        </select>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('staff_dashboard') }}" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

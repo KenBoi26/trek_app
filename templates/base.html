@@ -40,6 +40,14 @@
                         <a class="nav-link {% if 'users' in request.endpoint %}active{% endif %}" href="{{ url_for('admin_users') }}">Manage Users</a>
                     </li>
                     {% endif %}
+                    {% if session.role == 'user' %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'user_bookings' %}active{% endif %}" href="{{ url_for('user_bookings') }}">My Bookings</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'user_profile' %}active{% endif %}" href="{{ url_for('user_profile') }}">Profile</a>
+                    </li>
+                    {% endif %}
                     {% endif %}
                 </ul>
                 <div class="navbar-nav align-items-center">

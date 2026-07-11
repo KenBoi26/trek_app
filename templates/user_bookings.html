@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}My Bookings - TrekApp{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h2 class="mb-0 fw-bold">My Booked Treks & History</h2>
+            </div>
+            <div class="card-body">
+                {% if bookings %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Booking ID</th>
+                                    <th scope="col">Trek Name</th>
+                                    <th scope="col">Location</th>
+                                    <th scope="col">Difficulty</th>
+                                    <th scope="col">Duration</th>
+                                    <th scope="col">Start Date</th>
+                                    <th scope="col">End Date</th>
+                                    <th scope="col">Booking Date</th>
+                                    <th scope="col">Booking Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for booking in bookings %}
+                                    <tr>
+                                        <td>{{ booking['booking_id'] }}</td>
+                                        <td><strong>{{ booking['name'] }}</strong></td>
+                                        <td>{{ booking['location'] }}</td>
+                                        <td>
+                                            {% if booking['difficulty'] == 'Easy' %}
+                                                <span class="badge bg-success">Easy</span>
+                                            {% elif booking['difficulty'] == 'Moderate' %}
+                                                <span class="badge bg-warning text-dark">Moderate</span>
+                                            {% elif booking['difficulty'] == 'Hard' %}
+                                                <span class="badge bg-danger">Hard</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ booking['difficulty'] }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ booking['duration'] }} days</td>
+                                        <td>{{ booking['start_date'] }}</td>
+                                        <td>{{ booking['end_date'] }}</td>
+                                        <td>{{ booking['booking_date'] }}</td>
+                                        <td>
+                                            {% if booking['booking_status'] == 'booked' %}
+                                                <span class="badge bg-success py-2 px-3">Confirmed</span>
+                                            {% elif booking['booking_status'] == 'cancelled' %}
+                                                <span class="badge bg-danger py-2 px-3">Cancelled</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary py-2 px-3">{{ booking['booking_status'] }}</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <h4 class="text-muted">You have no booking history.</h4>
+                        <p class="text-muted">Discover open treks and book your first trail adventure today!</p>
+                        <a href="{{ url_for('user_dashboard') }}" class="btn btn-primary mt-3">Browse open treks</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
