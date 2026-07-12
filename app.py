@@ -9,43 +9,33 @@ app = Flask(__name__)
 # Secret key for sessions and flashing messages
 app.secret_key = 'trekapp_secret_key_for_development'
 
-def staff_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if session.get('role') != 'staff':
-            flash("Access denied. Please log in as Staff.", "danger")
-            return redirect(url_for('login'))
-        
-        # Check if the staff is approved in the database
-        conn = get_db_connection()
-        staff = conn.execute("SELECT status FROM staff WHERE id = ?", (session.get('user_id'),)).fetchone()
-        conn.close()
-        
-        if not staff or staff['status'] != 'approved':
-            flash("Access denied. Staff account not approved.", "danger")
-            return redirect(url_for('login'))
+def login_required(role):
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            if session.get('role') != role:
+                flash("please log in", "danger")
+                return redirect(url_for('login'))
             
-        return f(*args, **kwargs)
-    return decorated_function
-
-def user_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if session.get('role') != 'user':
-            flash("Access denied. Please log in as Explorer.", "danger")
-            return redirect(url_for('login'))
-        
-        # Check if the user is active in the database
-        conn = get_db_connection()
-        user = conn.execute("SELECT status FROM users WHERE id = ?", (session.get('user_id'),)).fetchone()
-        conn.close()
-        
-        if not user or user['status'] != 'active':
-            flash("Access denied. User account is not active.", "danger")
-            return redirect(url_for('login'))
+            # Additional checks for staff and user status in database
+            if role == 'staff':
+                conn = get_db_connection()
+                staff = conn.execute("SELECT status FROM staff WHERE id = ?", (session.get('user_id'),)).fetchone()
+                conn.close()
+                if not staff or staff['status'] != 'approved':
+                    flash("Access denied. Staff account not approved.", "danger")
+                    return redirect(url_for('login'))
+            elif role == 'user':
+                conn = get_db_connection()
+                user = conn.execute("SELECT status FROM users WHERE id = ?", (session.get('user_id'),)).fetchone()
+                conn.close()
+                if not user or user['status'] != 'active':
+                    flash("Access denied. User account is not active.", "danger")
+                    return redirect(url_for('login'))
             
-        return f(*args, **kwargs)
-    return decorated_function
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
 
 # Initialize the SQLite database tables when the app runs
 init_db()
@@ -254,9 +244,8 @@ def logout():
 # DASHBOARDS
 # ==========================================
 @app.route('/admin/dashboard')
+@login_required('admin')
 def admin_dashboard():
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     c = conn.cursor()
     t = c.execute("SELECT COUNT(*) FROM treks").fetchone()[0]
@@ -268,18 +257,16 @@ def admin_dashboard():
     return render_template('admin_dashboard.html', total_treks=t, total_users_staff=u+s, total_bookings=b, total_pending_staff=p)
 
 @app.route('/admin/treks')
+@login_required('admin')
 def admin_treks():
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     treks = conn.execute("SELECT treks.*, staff.name AS staff_name FROM treks LEFT JOIN staff ON treks.assigned_staff_id = staff.id").fetchall()
     conn.close()
     return render_template('admin_treks.html', treks=treks)
 
 @app.route('/admin/treks/add', methods=['GET', 'POST'])
+@login_required('admin')
 def add_trek():
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     if request.method == 'POST':
         # We use '?' placeholders to prevent SQL injection by ensuring the database engine treats input strictly as data.
         conn = get_db_connection()
@@ -294,9 +281,8 @@ def add_trek():
     return render_template('admin_trek_form.html', action='add')
 
 @app.route('/admin/treks/edit/<int:id>', methods=['GET', 'POST'])
+@login_required('admin')
 def edit_trek(id):
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     if request.method == 'POST':
         # We use '?' placeholders to prevent SQL injection by ensuring the database engine treats input strictly as data.
@@ -313,9 +299,8 @@ def edit_trek(id):
     return render_template('admin_trek_form.html', action='edit', trek=trek)
 
 @app.route('/admin/treks/delete/<int:id>', methods=['POST'])
+@login_required('admin')
 def delete_trek(id):
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     # We use '?' placeholders to prevent SQL injection by ensuring the database engine treats input strictly as data.
     conn.execute("DELETE FROM treks WHERE id = ?", (id,))
@@ -326,18 +311,16 @@ def delete_trek(id):
 
 
 @app.route('/admin/staff')
+@login_required('admin')
 def admin_staff():
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     staff = conn.execute("SELECT * FROM staff").fetchall()
     conn.close()
     return render_template('admin_staff.html', staff=staff)
 
 @app.route('/admin/staff/approve/<int:id>', methods=['POST'])
+@login_required('admin')
 def approve_staff(id):
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     # We use '?' placeholders to prevent SQL injection by ensuring the database engine treats input strictly as data.
     conn.execute("UPDATE staff SET status = 'approved' WHERE id = ?", (id,))
@@ -347,9 +330,8 @@ def approve_staff(id):
     return redirect(url_for('admin_staff'))
 
 @app.route('/admin/staff/blacklist/<int:id>', methods=['POST'])
+@login_required('admin')
 def blacklist_staff(id):
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     # We use '?' placeholders to prevent SQL injection by ensuring the database engine treats input strictly as data.
     conn.execute("UPDATE staff SET status = 'blacklisted' WHERE id = ?", (id,))
@@ -359,18 +341,16 @@ def blacklist_staff(id):
     return redirect(url_for('admin_staff'))
 
 @app.route('/admin/users')
+@login_required('admin')
 def admin_users():
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     users = conn.execute("SELECT * FROM users").fetchall()
     conn.close()
     return render_template('admin_users.html', users=users)
 
 @app.route('/admin/users/blacklist/<int:id>', methods=['POST'])
+@login_required('admin')
 def blacklist_user(id):
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     # We use '?' placeholders to prevent SQL injection by ensuring the database engine treats input strictly as data.
     conn.execute("UPDATE users SET status = 'blacklisted' WHERE id = ?", (id,))
@@ -380,9 +360,8 @@ def blacklist_user(id):
     return redirect(url_for('admin_users'))
 
 @app.route('/admin/treks/assign/<int:trek_id>', methods=['GET', 'POST'])
+@login_required('admin')
 def assign_trek(trek_id):
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     conn = get_db_connection()
     if request.method == 'POST':
         staff_id = request.form.get('staff_id')
@@ -400,9 +379,8 @@ def assign_trek(trek_id):
     return render_template('admin_trek_assign.html', trek=trek, staff_list=approved_staff)
 
 @app.route('/admin/search')
+@login_required('admin')
 def admin_search():
-    if session.get('role') != 'admin':
-        return redirect(url_for('login'))
     q = request.args.get('q', '').strip()
     treks, staff, users = [], [], []
     if q:
@@ -417,7 +395,7 @@ def admin_search():
 
 
 @app.route('/staff/dashboard')
-@staff_required
+@login_required('staff')
 def staff_dashboard():
     """
     Staff Dashboard.
@@ -439,7 +417,7 @@ def staff_dashboard():
     return render_template('staff_dashboard.html', treks=treks)
 
 @app.route('/staff/treks/update/<int:id>', methods=['GET', 'POST'])
-@staff_required
+@login_required('staff')
 def staff_update_trek(id):
     conn = get_db_connection()
     trek = conn.execute("SELECT * FROM treks WHERE id = ?", (id,)).fetchone()
@@ -481,7 +459,7 @@ def staff_update_trek(id):
     return render_template('staff_trek_update.html', trek=trek)
 
 @app.route('/staff/treks/mark/<int:id>', methods=['POST'])
-@staff_required
+@login_required('staff')
 def staff_mark_trek(id):
     state = request.args.get('state')
     if state not in ['started', 'completed']:
@@ -511,7 +489,7 @@ def staff_mark_trek(id):
     return redirect(url_for('staff_dashboard'))
 
 @app.route('/staff/treks/<int:id>/participants')
-@staff_required
+@login_required('staff')
 def staff_trek_participants(id):
     conn = get_db_connection()
     trek = conn.execute("SELECT * FROM treks WHERE id = ?", (id,)).fetchone()
@@ -539,7 +517,7 @@ def staff_trek_participants(id):
     return render_template('staff_trek_participants.html', trek=trek, participants=participants)
 
 @app.route('/user/dashboard')
-@user_required
+@login_required('user')
 def user_dashboard():
     difficulty = request.args.get('difficulty', '').strip()
     location = request.args.get('location', '').strip()
@@ -574,7 +552,7 @@ def user_dashboard():
     )
 
 @app.route('/user/book/<int:trek_id>', methods=['POST'])
-@user_required
+@login_required('user')
 def user_book_trek(trek_id):
     """
     Book a trek for the logged-in user.
@@ -669,7 +647,7 @@ def user_book_trek(trek_id):
 
 
 @app.route('/user/bookings')
-@user_required
+@login_required('user')
 def user_bookings():
     conn = get_db_connection()
     bookings = conn.execute(
@@ -687,7 +665,7 @@ def user_bookings():
 
 
 @app.route('/user/profile', methods=['GET', 'POST'])
-@user_required
+@login_required('user')
 def user_profile():
     conn = get_db_connection()
     if request.method == 'POST':
@@ -713,6 +691,10 @@ def user_profile():
     conn.close()
     return render_template('user_profile.html', user=user)
 
+
+@app.errorhandler(404)
+def page_not_found(e):
+    return render_template('error.html'), 404
 
 if __name__ == '__main__':
     # Run the server in debug mode for development purposes

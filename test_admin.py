@@ -12,8 +12,8 @@ class TrekAppAdminTestCase(unittest.TestCase):
         # Clear out tables to have a clean slate for test run
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("DELETE FROM treks")
         cursor.execute("DELETE FROM bookings")
+        cursor.execute("DELETE FROM treks")
         cursor.execute("DELETE FROM staff")
         cursor.execute("DELETE FROM users")
         conn.commit()
