@@ -15,21 +15,19 @@
             </div>
             <div class="card-body p-4">
                 <form method="POST">
-                    <!-- Trek Name -->
+                    
                     <div class="mb-3">
                         <label for="name" class="form-label">Trek Name</label>
                         <input type="text" class="form-control" id="name" name="name" 
                                value="{% if action == 'edit' %}{{ trek['name'] }}{% endif %}" required>
                     </div>
 
-                    <!-- Location -->
                     <div class="mb-3">
                         <label for="location" class="form-label">Location</label>
                         <input type="text" class="form-control" id="location" name="location" 
                                value="{% if action == 'edit' %}{{ trek['location'] }}{% endif %}" required>
                     </div>
 
-                    <!-- Difficulty and Duration -->
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="difficulty" class="form-label">Difficulty</label>
@@ -47,14 +45,12 @@
                         </div>
                     </div>
 
-                    <!-- Available Slots -->
                     <div class="mb-3">
                         <label for="available_slots" class="form-label">Available Slots</label>
                         <input type="number" class="form-control" id="available_slots" name="available_slots" min="0"
                                value="{% if action == 'edit' %}{{ trek['available_slots'] }}{% endif %}" required>
                     </div>
 
-                    <!-- Dates -->
                     <div class="row">
                         <div class="col-md-6 mb-4">
                             <label for="start_date" class="form-label">Start Date</label>
@@ -68,7 +64,6 @@
                         </div>
                     </div>
 
-                    <!-- Action Buttons -->
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">
                             {% if action == 'add' %}Add Trek{% else %}Save Changes{% endif %}

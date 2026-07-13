@@ -13,7 +13,7 @@
                 </div>
                 
                 <form action="{{ url_for('login') }}" method="POST">
-                    <!-- Role Dropdown -->
+                    
                     <div class="mb-3">
                         <label for="role" class="form-label">Login as</label>
                         <select class="form-select" id="role" name="role" required>
@@ -24,19 +24,16 @@
                         </select>
                     </div>
 
-                    <!-- Username or Email Field -->
                     <div class="mb-3">
                         <label for="email_username" class="form-label">Username or Email</label>
                         <input type="text" class="form-control" id="email_username" name="email_username" required placeholder="admin or name@example.com">
                     </div>
 
-                    <!-- Password Field -->
                     <div class="mb-4">
                         <label for="password" class="form-label">Password</label>
                         <input type="password" class="form-control" id="password" name="password" required placeholder="••••••••">
                     </div>
 
-                    <!-- Submit Button -->
                     <button type="submit" class="btn btn-primary w-100">Sign In</button>
                 </form>
                 
